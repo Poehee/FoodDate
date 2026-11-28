@@ -1,6 +1,6 @@
 # FoodDate: implementation plan
 
-Status: **approved on 22-11-2026**, M4 revised on 28-11-2026. Progress is tracked in the milestone issues and pull requests.
+Status: **approved on 22-11-2026**, M4 revised on 28-11-2026 and 29-11-2026. Progress is tracked in the milestone issues and pull requests.
 
 A web app to track leftover food in one or more freezers: what it is, where it is, and when
 to eat it by.
@@ -14,7 +14,7 @@ D2 and D5 were decided explicitly. For the others the default was approved.
 | D1 | Does "labeled" mean a printed sticker? | On-screen label with a short number to write on the container | Printed labels: adds a milestone, and I need your printer and label size |
 | D2 | What does capacity count? | **Decided: portions** | - |
 | D3 | Where are the weeks configured? | One global default, optionally overridden per food type | Global only: slightly simpler |
-| D4 | Who uses it, from where? | **Decided: your household only, from anywhere, over a private Tailscale network** | - |
+| D4 | Who uses it, from where? | **Decided: your household only, from anywhere, over a private Tailscale network, with Tailscale in a container** | - |
 | D5 | Is the repository public or private? | **Decided: public**, as the repository was created | - |
 | D6 | What does "GitHub integration" cover? | Repository, issues, pull requests, CI, dependency updates | If you meant a feature inside the app, tell me what it should do |
 | D7 | Can part of a container be eaten? | Yes: take out some portions, delete the record at zero | All or nothing: one button, but a partly eaten container must be edited by hand |
@@ -57,32 +57,40 @@ D2 and D5 were decided explicitly. For the others the default was approved.
 
 ### Running at home (M4)
 
+Everything runs in Docker Compose, so moving FoodDate to another computer is copying the folder
+with its `.env` and running `docker compose up -d`.
+
 ```mermaid
 flowchart LR
-    phone["Household phones<br/>Tailscale app"] -- "HTTPS, private network" --> serve
-    subgraph mac ["This Mac"]
-        serve["tailscale serve<br/>certificate for *.ts.net"] --> web["FoodDate<br/>gunicorn, 127.0.0.1:8000"]
-        web --> db[("PostgreSQL 17")]
-        backup["Daily backup"] --> db
+    phone["Household phones<br/>Tailscale app"] -- "HTTPS, private network" --> ts
+    subgraph compose ["Docker Compose on this Mac"]
+        ts["tailscale container<br/>device 'fooddate', certificate for *.ts.net"] --> web["web container<br/>FoodDate on gunicorn"]
+        web --> db[("db container<br/>PostgreSQL 17")]
+        backup["backup container<br/>daily pg_dump"] --> db
     end
 ```
 
-- **Access:** [Tailscale](https://tailscale.com) puts the Mac and each household phone on one private
-  network, at home or away. Nothing is opened to the internet: no port forwarding and no public
-  address. Tailscale Funnel, which would make it public, stays off.
-- **Address and HTTPS:** `tailscale serve` gives the app an address like
-  `https://<mac-name>.<tailnet>.ts.net` with a valid certificate, so phones show no warnings.
-- **Containers:** Docker Compose runs the app (gunicorn) and PostgreSQL, restarting them after a
-  crash or reboot. The app only listens on the Mac itself, so it's reachable only through Tailscale.
+- **Access:** a Tailscale container joins your private network as its own device, `fooddate`.
+  Household phones with the Tailscale app reach it at home or away. Nothing is opened to the
+  internet: no port forwarding, no public address, and Tailscale Funnel stays off.
+- **Address and HTTPS:** the Tailscale container serves the app at
+  `https://fooddate.<tailnet>.ts.net` with a valid certificate, so phones show no warnings.
+- **Joining the network:** the container joins once with an auth key from the Tailscale admin
+  console, kept in `.env`. Its state is stored in a Docker volume, so it stays joined after
+  restarts. Key expiry is turned off for this one device, so it doesn't drop off after some months.
+- **Containers:** web (gunicorn), db, backup and tailscale, all restarting after a crash or reboot.
+  The web container publishes no port on the Mac, so the only way in is through Tailscale.
+- **This Mac:** needs only Docker. To use FoodDate on the Mac itself, install the Tailscale app here
+  too, like on the phones.
 - **Production settings:** debug off, secure cookies, HSTS, trusted origins limited to the Tailscale
   address, and secrets only in `.env`.
 - **Login:** one household login (D12). Without it, anyone on the private network could change the
   stock, for example a guest device added later.
 - **Add to home screen:** a web app manifest, so FoodDate opens from a phone's home screen like an app.
-- **Backups:** a daily `pg_dump`, kept 30 days (D13). A documented restore, tested into an empty
-  database.
-- **Development:** `runserver` on port 8000 is replaced by the container. Development moves to
-  port 8001 with its own database, so testing never touches real data.
+- **Backups:** a daily `pg_dump` to a folder outside the project, kept 30 days (D13). A documented
+  restore, tested into an empty database.
+- **Development:** `runserver` moves to port 8001 with its own database, so testing never touches
+  real data.
 
 ## 4. Rules
 
@@ -304,7 +312,7 @@ Dates display as DD-MM-YYYY and the interface is in English.
 | M1 | Freezers, drawers, toploaders, capacity, freezer picture with animated totals | Constraint tests, browser check |
 | M2 | Food types, weeks, add, edit, move, label, consume, take and add in the freezer view | Date, location and portion tests, two-user race tests |
 | M3 | Search and filters | Boundary-date tests, browser check at phone width |
-| M4 | Household login, production containers, Tailscale access over HTTPS, add to home screen, daily backups and restore | Login and settings tests, restore into an empty database, phone test off home Wi-Fi (by you) |
+| M4 | Household login, production containers including Tailscale, HTTPS access, add to home screen, daily backups and restore | Login and settings tests, restore into an empty database, phone test off home Wi-Fi (by you) |
 
 ## 10. Risks
 
@@ -314,6 +322,7 @@ Dates display as DD-MM-YYYY and the interface is in English.
 | Someone outside the household reaches the app | Only reachable over Tailscale, never port-forwarded, Funnel off, and a login on top |
 | Data loss | Daily backups kept 30 days, a tested restore, and Time Machine or another copy off this disk |
 | A lost phone keeps access | Remove it in the Tailscale admin console and change the household password |
+| The Tailscale auth key leaks | It's only in `.env`, never committed. Revoke it in the admin console; the joined device keeps working |
 | A written location goes stale after a move or a second freezer | The app is authoritative, find the container by its number |
 | A written portion count goes stale after eating part | Write only the number on the container, the app has the count |
 
