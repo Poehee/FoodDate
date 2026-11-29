@@ -47,3 +47,24 @@ jobs:
       - run: uv run python manage.py check --fail-level WARNING
       - run: uv run python manage.py makemigrations --check --dry-run
       - run: uv run pytest
+
+  image:
+    name: image
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Compose configuration is valid, and the app publishes no ports
+        env:
+          DJANGO_SECRET_KEY: ci-only-not-a-secret
+          POSTGRES_PASSWORD: ci-only
+          FOODDATE_HOST: fooddate.example.ts.net
+        run: |
+          docker compose --profile production config --format json > compose.json
+          test "$(jq '.services.web.ports // [] | length' compose.json)" = 0
+          test "$(jq '.services.tailscale.ports // [] | length' compose.json)" = 0
+          test "$(jq -r '.services.web.network_mode' compose.json)" = "service:tailscale"
+      - name: Build the web image
+        run: docker build --tag fooddate-web .

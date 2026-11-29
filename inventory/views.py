@@ -2,6 +2,8 @@ import logging
 import re
 
 from django.contrib import messages
+from django.contrib.auth import views as auth_views
+from django.contrib.auth.decorators import login_not_required
 from django.db import DatabaseError, IntegrityError, connection, transaction
 from django.http import Http404, HttpRequest, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
@@ -23,6 +25,7 @@ from .forms import (
     FreezerCreateForm,
     FreezerNameForm,
     GeneralSettingsForm,
+    HouseholdLoginForm,
     StockFilterForm,
     ToploaderFormSet,
     food_type_name_taken,
@@ -93,6 +96,7 @@ def _safe_next(request: HttpRequest) -> str | None:
     return None
 
 
+@login_not_required
 @require_safe
 @never_cache
 def health(request: HttpRequest) -> JsonResponse:
@@ -132,6 +136,15 @@ def freezer_detail(request: HttpRequest, pk: int) -> HttpResponse:
         **overview,
     }
     return render(request, "inventory/freezer_detail.html", context)
+
+
+# Signing in
+
+
+class LoginView(auth_views.LoginView):
+    form_class = HouseholdLoginForm
+    template_name = "inventory/login.html"
+    redirect_authenticated_user = True
 
 
 # Freezers

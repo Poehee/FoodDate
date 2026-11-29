@@ -1,4 +1,6 @@
 from django import forms
+from django.conf import settings as conf
+from django.contrib.auth import authenticate
 from django.utils import timezone
 
 from . import services
@@ -405,3 +407,34 @@ class StockFilterForm(forms.Form):
             return 0
         data = self.cleaned_data
         return len(data["type"]) + (1 if data["expires"] else 0)
+
+
+# Signing in
+
+
+class HouseholdLoginForm(forms.Form):
+    """Everyone in the household signs in with one shared password (PLAN.md, D12)."""
+
+    password = forms.CharField(
+        label="Household password",
+        strip=False,
+        widget=forms.PasswordInput(attrs={"autocomplete": "current-password", "autofocus": True}),
+    )
+
+    def __init__(self, request=None, *args, **kwargs):
+        self.request = request
+        self.user = None
+        super().__init__(*args, **kwargs)
+
+    def clean(self):
+        password = self.cleaned_data.get("password")
+        if password:
+            self.user = authenticate(
+                self.request, username=conf.HOUSEHOLD_USERNAME, password=password
+            )
+            if self.user is None:
+                raise forms.ValidationError("That's not the household password.")
+        return self.cleaned_data
+
+    def get_user(self):
+        return self.user

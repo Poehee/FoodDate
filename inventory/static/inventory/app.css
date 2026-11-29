@@ -1078,6 +1078,36 @@ input[type="date"] {
   font-size: 0.875rem;
 }
 
+/* Sign in */
+
+.login {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  max-width: 24rem;
+  margin: 8vh auto 0;
+  text-align: center;
+}
+
+.login .form {
+  width: 100%;
+  margin-top: 16px;
+  text-align: left;
+}
+
+.login .button {
+  width: 100%;
+}
+
+input[type="password"] {
+  width: 100%;
+  padding: 0 12px;
+  color: var(--text);
+  background: var(--field);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
 /* Stock list */
 
 .filters-panel {
