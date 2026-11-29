@@ -161,9 +161,9 @@ class TestHomeScreen:
 
 
 class TestTailscaleServe:
-    def test_proxies_to_the_app_on_localhost_and_never_to_the_internet(self):
+    def test_proxies_to_the_web_container_and_never_to_the_internet(self):
         config = json.loads((ROOT / "deploy" / "tailscale" / "serve.json").read_text())
         site = "${TS_CERT_DOMAIN}:443"
         assert config["TCP"] == {"443": {"HTTPS": True}}
-        assert config["Web"][site]["Handlers"]["/"]["Proxy"] == "http://127.0.0.1:8000"
+        assert config["Web"][site]["Handlers"]["/"]["Proxy"] == "http://web:8000"
         assert config["AllowFunnel"] == {site: False}  # Funnel would make it public

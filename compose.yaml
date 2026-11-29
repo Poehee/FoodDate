@@ -47,9 +47,8 @@ services:
     build: .
     image: fooddate-web
     profiles: [production]
-    # Shares the Tailscale container's network: serve reaches the app on 127.0.0.1,
-    # and no port is published on this computer
-    network_mode: service:tailscale
+    # No ports: only the other FoodDate containers can reach the app, and Tailscale serve
+    # forwards HTTPS requests to it as http://web:8000
     environment:
       <<: *database
       POSTGRES_DB: fooddate
@@ -63,9 +62,6 @@ services:
     depends_on:
       db:
         condition: service_healthy
-      tailscale:
-        condition: service_started
-        restart: true  # the app shares its network, so it restarts along with Tailscale
     restart: unless-stopped
 
   backup:

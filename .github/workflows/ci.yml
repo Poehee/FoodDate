@@ -56,7 +56,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Compose configuration is valid, and the app publishes no ports
+      - name: Compose configuration is valid, and nothing publishes a port except the dev database
         env:
           DJANGO_SECRET_KEY: ci-only-not-a-secret
           POSTGRES_PASSWORD: ci-only
@@ -65,6 +65,7 @@ jobs:
           docker compose --profile production config --format json > compose.json
           test "$(jq '.services.web.ports // [] | length' compose.json)" = 0
           test "$(jq '.services.tailscale.ports // [] | length' compose.json)" = 0
-          test "$(jq -r '.services.web.network_mode' compose.json)" = "service:tailscale"
+          test "$(jq '.services.backup.ports // [] | length' compose.json)" = 0
+          test "$(jq -r '.services.web.network_mode // "default"' compose.json)" = "default"
       - name: Build the web image
         run: docker build --tag fooddate-web .

@@ -107,7 +107,7 @@ SESSION_COOKIE_AGE = 365 * 24 * 60 * 60  # phones stay signed in for a year
 
 if PRODUCTION:
     # Tailscale serve terminates HTTPS and always sets this header, overwriting any copy a
-    # client sends. The app is only reachable through it.
+    # client sends. Apart from it, only the other FoodDate containers can reach the app.
     SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
     CSRF_TRUSTED_ORIGINS = [f"https://{host}" for host in ALLOWED_HOSTS]
     SESSION_COOKIE_SECURE = True

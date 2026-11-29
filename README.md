@@ -25,6 +25,8 @@ FoodDate runs in Docker on one computer and is reachable only by your household,
    - `FOODDATE_HOST=fooddate.<your tailnet name>`, for example `fooddate.tail1234.ts.net`
    - `TS_AUTHKEY=` an auth key from the admin console under Settings, Keys. Choose a one-off key,
      not ephemeral. It's only used once to join; afterwards you can remove it from `.env`.
+     Without a key the container shows a sign-in link in its log, but replaces it with a new one
+     every minute, so use a key.
 5. **Start it:**
 
    ```bash

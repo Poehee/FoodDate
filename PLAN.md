@@ -64,7 +64,7 @@ with its `.env` and running `docker compose up -d`.
 flowchart LR
     phone["Household phones<br/>Tailscale app"] -- "HTTPS, private network" --> ts
     subgraph compose ["Docker Compose on this Mac"]
-        ts["tailscale container<br/>device 'fooddate', certificate for *.ts.net"] --> web["web container<br/>FoodDate on gunicorn"]
+        ts["tailscale container<br/>device 'fooddate', certificate for *.ts.net"] -- "http://web:8000" --> web["web container<br/>FoodDate on gunicorn"]
         web --> db[("db container<br/>PostgreSQL 17")]
         backup["backup container<br/>daily pg_dump"] --> db
     end
@@ -76,10 +76,13 @@ flowchart LR
 - **Address and HTTPS:** the Tailscale container serves the app at
   `https://fooddate.<tailnet>.ts.net` with a valid certificate, so phones show no warnings.
 - **Joining the network:** the container joins once with an auth key from the Tailscale admin
-  console, kept in `.env`. Its state is stored in a Docker volume, so it stays joined after
+  console, kept in `.env`. Without a key it shows a sign-in link, but restarts with a new link
+  every minute, so the key is the reliable way. Its state is stored in a Docker volume, so it stays joined after
   restarts. Key expiry is turned off for this one device, so it doesn't drop off after some months.
 - **Containers:** web (gunicorn), db, backup and tailscale, all restarting after a crash or reboot.
-  The web container publishes no port on the Mac, so the only way in is through Tailscale.
+  The web container publishes no port on the Mac: only the other FoodDate containers reach it,
+  and Tailscale serve forwards to it by name. A first version shared Tailscale's network
+  instead, which left the app unreachable whenever the Tailscale container restarted on its own.
 - **This Mac:** needs only Docker. To use FoodDate on the Mac itself, install the Tailscale app here
   too, like on the phones.
 - **Production settings:** debug off, secure cookies, HSTS, trusted origins limited to the Tailscale
