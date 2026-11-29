@@ -64,4 +64,13 @@
       <button class="button button--primary" type="submit" name="action" value="save">Save settings</button>
     </div>
   </form>
+
+  <section class="danger-zone" aria-labelledby="signout-title">
+    <h2 id="signout-title">Household login</h2>
+    <p class="muted">This device stays signed in for a year. Sign out on a device you no longer use.</p>
+    <form method="post" action="{% url 'inventory:logout' %}">
+      {% csrf_token %}
+      <button class="button" type="submit">Sign out</button>
+    </form>
+  </section>
 {% endblock %}

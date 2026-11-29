@@ -1,0 +1,19 @@
+{% extends "inventory/base.html" %}
+{% load static %}
+
+{% block title %}Sign in · FoodDate{% endblock %}
+
+{% block content %}
+  <section class="login" aria-labelledby="login-title">
+    <img src="{% static 'inventory/icon.svg' %}" width="64" height="64" alt="">
+    <h1 id="login-title">Sign in to FoodDate</h1>
+    <p class="muted">Use the password your household shares.</p>
+    <form method="post" class="card form" novalidate>
+      {% csrf_token %}
+      <input type="hidden" name="next" value="{{ next }}">
+      {% for error in form.non_field_errors %}<p class="message message--error" role="alert">{{ error }}</p>{% endfor %}
+      {% include "inventory/_field.html" with field=form.password %}
+      <button class="button button--primary" type="submit">Sign in</button>
+    </form>
+  </section>
+{% endblock %}

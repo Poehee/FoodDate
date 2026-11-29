@@ -8,6 +8,10 @@
   <meta name="theme-color" content="#172027" media="(prefers-color-scheme: dark)">
   <title>{% block title %}FoodDate{% endblock %}</title>
   <link rel="icon" href="{% static 'inventory/icon.svg' %}" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="{% static 'inventory/apple-touch-icon.png' %}">
+  <link rel="manifest" href="{% static 'inventory/manifest.webmanifest' %}">
+  <meta name="apple-mobile-web-app-title" content="FoodDate">
+  <meta name="mobile-web-app-capable" content="yes">
   <link rel="stylesheet" href="{% static 'inventory/app.css' %}">
   <script src="{% static 'inventory/app.js' %}" defer></script>
 </head>
@@ -20,11 +24,13 @@
         <span class="brand-text">FoodDate</span>
       </a>
       {% with name=request.resolver_match.url_name %}
+      {% if user.is_authenticated %}
       <nav class="nav" aria-label="Main">
         <a href="{% url 'inventory:home' %}"{% if name == "home" %} aria-current="page"{% endif %}>Stock</a>
         <a href="{% url 'inventory:freezer_list' %}"{% if name and "freezer" in name or name and "item" in name %} aria-current="page"{% endif %}>Freezers</a>
         <a href="{% url 'inventory:settings' %}"{% if name == "settings" %} aria-current="page"{% endif %}>Settings</a>
       </nav>
+      {% endif %}
       {% endwith %}
     </div>
   </header>

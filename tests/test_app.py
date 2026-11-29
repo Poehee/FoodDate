@@ -28,12 +28,12 @@ def test_health_reports_ok(client):
     assert response.json() == {"status": "ok"}
 
 
-def test_health_hides_database_error(client, monkeypatch):
+def test_health_hides_database_error(anonymous_client, monkeypatch):
     def fail():
         raise OperationalError("internal detail")
 
     monkeypatch.setattr(connection, "cursor", fail)
-    response = client.get(reverse("inventory:health"))
+    response = anonymous_client.get(reverse("inventory:health"))
 
     assert response.status_code == 503
     assert response.json() == {"status": "unavailable"}

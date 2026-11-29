@@ -9,5 +9,6 @@ __pycache__/
 /staticfiles/
 *.dump
 *.sql
+!deploy/initdb/*.sql
 .DS_Store
 .claude/

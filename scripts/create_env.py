@@ -16,7 +16,7 @@ def main() -> None:
     }
     lines = []
     for line in (ROOT / ".env.example").read_text().splitlines():
-        if line.startswith("#"):
+        if not line.strip() or line.startswith("#"):
             continue
         key, _, default = line.partition("=")
         lines.append(f"{key}={values.get(key, default)}\n")
